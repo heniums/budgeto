@@ -1,5 +1,10 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import type { Config } from 'drizzle-kit';
+
+// drizzle-kit pre-loads `.env` itself before this config runs, so a stale
+// remote DATABASE_URL there would silently win. `override: true` forces
+// `.env.local` to take precedence for migrations too.
+dotenv.config({ path: '.env.local', override: true });
 
 export default {
   schema: './server/src/db/schema.ts',

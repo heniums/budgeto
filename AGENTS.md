@@ -43,7 +43,6 @@ main.tsx → AuthProvider (Context) → App → RouterProvider
 
 ### Database schema (PostgreSQL via Drizzle ORM)
 
-
 6 tables: `users`, `wallets` (FK→users), `transactions` (FK→wallets CASCADE, FK→categories SET NULL), `categories` (FK→users), `budgets` (FK→users CASCADE), `budget_categories` (FK→budgets CASCADE, FK→categories CASCADE, UNIQUE on budget_id+category_id). All PKs are UUIDs. Wallet balance is computed on-the-fly via `SUM(transactions.amount)` — no denormalized balance column.
 
 ### Key domain concepts
@@ -64,7 +63,7 @@ main.tsx → AuthProvider (Context) → App → RouterProvider
 | `client/src/`               | React SPA: `pages/`, `components/`, `api/`, `auth/`, `lib/`, `hooks/`                                                                                                           |
 | `client/src/components/ui/` | shadcn/ui primitives (Button, Input, Dialog, Table, etc.)                                                                                                                       |
 | `client/test/`              | Client test setup (`setup.ts`)                                                                                                                                                  |
-| `scripts/`                  | Dev orchestration (`dev.mts`), embedded PostgreSQL launcher (`start-db.mts`)                                                                                                    |
+| `scripts/`                  | Icon generation (`generate-icons.mts`)                                                                                                                                          |
 | `specs/`                    | Product specs, epics, architecture, verifications, security reviews                                                                                                             |
 
 ## Development Commands
@@ -82,13 +81,14 @@ main.tsx → AuthProvider (Context) → App → RouterProvider
 | Lint (fix)         | `npm run lint:fix`                          |
 | Format             | `npm run format`                            |
 | Type check         | `npm run type-check`                        |
-| DB (embedded)      | `npm run db`                                |
+| DB (Docker, start) | `npm run db`                                |
+| DB (Docker, stop)  | `npm run dev:down`                          |
 | DB migrate         | `npm run db:migrate`                        |
 | Generate migration | `npx drizzle-kit generate`                  |
 | Preflight gate     | `npm test && npm run lint && npm run build` |
 | CI                 | `gh pr checks`                              |
 
-`npm run dev` uses `concurrently` to run server (`tsx watch`), client (`vite`), and optionally embedded PostgreSQL (`scripts/start-db.mts` with `--lcdb` flag).
+`npm run dev` starts Docker PostgreSQL (`compose.yaml`, port 5433, detached), applies migrations, then uses `concurrently` to run server (`tsx watch`) and client (`vite`). `npm run dev:down` stops the container.
 
 ## Code Conventions & Common Patterns
 
@@ -131,6 +131,7 @@ Consistent status codes: 201 (create), 200 (read/update), 204 (delete, change-pa
 - DB client: `pg.Pool` + `drizzle()` with full schema object (`server/src/db/client.ts`)
 - Graceful shutdown: `pool.end()` on SIGINT/SIGTERM
 - JWT middleware: extends `Express.Request` with `user: TokenPayload`. `authenticate()` verifies Bearer token from `Authorization` header; `getUser()` is a type-narrowing helper
+
 ### Client patterns
 
 - Forms: `react-hook-form` + `@hookform/resolvers/zod` for type-safe validation
@@ -173,32 +174,32 @@ Consistent status codes: 201 (create), 200 (read/update), 204 (delete, change-pa
 
 ### Key modules
 
-| File                              | Role                                              |
-| --------------------------------- | ------------------------------------------------- |
-| `server/src/db/schema.ts`         | All Drizzle table definitions + relations         |
-| `server/src/db/client.ts`         | pg Pool + drizzle instance                        |
-| `server/src/errors.ts`            | Domain error factory (`AppError` with Symbol tag) |
-| `server/src/config.ts`            | Cached env config singleton (JWT TTLs, cookie attrs, CORS) |
-| `server/src/auth/middleware.ts`   | JWT Bearer `authenticate` middleware (reads `Authorization` header) |
-| `client/src/api/client.ts`        | Axios instance with in-memory Bearer injection + silent refresh + `ApiError`  |
-| `client/src/auth/AuthContext.tsx` | Auth state + `useAuth()` hook                     |
-| `client/src/router.tsx`           | Route definitions                                 |
-| `client/src/lib/utils.ts`         | `cn()` utility                                    |
+| File                              | Role                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| `server/src/db/schema.ts`         | All Drizzle table definitions + relations                                    |
+| `server/src/db/client.ts`         | pg Pool + drizzle instance                                                   |
+| `server/src/errors.ts`            | Domain error factory (`AppError` with Symbol tag)                            |
+| `server/src/config.ts`            | Cached env config singleton (JWT TTLs, cookie attrs, CORS)                   |
+| `server/src/auth/middleware.ts`   | JWT Bearer `authenticate` middleware (reads `Authorization` header)          |
+| `client/src/api/client.ts`        | Axios instance with in-memory Bearer injection + silent refresh + `ApiError` |
+| `client/src/auth/AuthContext.tsx` | Auth state + `useAuth()` hook                                                |
+| `client/src/router.tsx`           | Route definitions                                                            |
+| `client/src/lib/utils.ts`         | `cn()` utility                                                               |
 
 ## Runtime/Tooling Preferences
 
-| Concern         | Choice                                                                                  |
-| --------------- | --------------------------------------------------------------------------------------- |
-| Runtime         | **Node.js 22** (not Bun)                                                                |
-| Package manager | **npm**                                                                                 |
-| TypeScript      | 5.5, strict mode, `noEmit` (server runs via `tsx`, client bundled by Vite)              |
-| Module system   | ESM (`"type": "module"`)                                                                |
-| TS paths        | `@server/*` → `server/src/*`, `@/*` → `client/src/*`                                    |
-| Dev runner      | `tsx watch` (server), `vite` (client), `concurrently` (both)                            |
-| Database (dev)  | Neon.tech cloud PostgreSQL (`.env`) or embedded PostgreSQL on port 5433 (`--lcdb` flag) |
-| Database (test) | embedded-postgres on port 5434 (auto-managed by Vitest globalSetup)                     |
-| Migrations      | Drizzle Kit — **never hand-edit SQL migrations or the DB directly**                     |
-| PWA             | `vite-plugin-pwa` with Workbox, auto-update, standalone manifest                        |
+| Concern         | Choice                                                                     |
+| --------------- | -------------------------------------------------------------------------- |
+| Runtime         | **Node.js 22** (not Bun)                                                   |
+| Package manager | **npm**                                                                    |
+| TypeScript      | 5.5, strict mode, `noEmit` (server runs via `tsx`, client bundled by Vite) |
+| Module system   | ESM (`"type": "module"`)                                                   |
+| TS paths        | `@server/*` → `server/src/*`, `@/*` → `client/src/*`                       |
+| Dev runner      | `tsx watch` (server), `vite` (client), `concurrently` (both)               |
+| Database (dev)  | Docker PostgreSQL on port 5433 (`compose.yaml`); env from `.env.local`     |
+| Database (test) | embedded-postgres on port 5434 (auto-managed by Vitest globalSetup)        |
+| Migrations      | Drizzle Kit — **never hand-edit SQL migrations or the DB directly**        |
+| PWA             | `vite-plugin-pwa` with Workbox, auto-update, standalone manifest           |
 
 ## Testing & QA
 
@@ -233,7 +234,6 @@ npm test
 - **Rendering**: `render()` from `@testing-library/react`, interactions via `userEvent.setup()`
 - **Common mocks**: `IntersectionObserver` (infinite scroll), `window.confirm` (delete confirmations), `localStorage` (theme + onboarding dismissal; auth tokens are NOT in localStorage anymore)
 - **Covers**: pages, components, API modules, auth context, route guards, utility functions, accessibility (labels, Enter submission, auto-focus), microcopy
-
 
 ### Quality gates
 

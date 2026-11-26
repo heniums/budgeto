@@ -19,15 +19,15 @@ A personal finance & budgeting PWA. Track multiple wallets, categorize transacti
 
 ## Tech stack
 
-| Layer      | Technology                                        |
-| ---------- | ------------------------------------------------- |
-| Frontend   | React 18, TypeScript, Tailwind CSS, shadcn/ui     |
-| Backend    | Express, TypeScript                               |
-| Database   | PostgreSQL (Neon in production, embedded for dev) |
-| ORM        | Drizzle ORM with generated migrations             |
-| Forms      | react-hook-form + Zod validation                  |
-| Testing    | Vitest, supertest, Testing Library (~400 tests)   |
-| Deployment | Vercel (frontend), Neon (database)                |
+| Layer      | Technology                                      |
+| ---------- | ----------------------------------------------- |
+| Frontend   | React 18, TypeScript, Tailwind CSS, shadcn/ui   |
+| Backend    | Express, TypeScript                             |
+| Database   | PostgreSQL (Neon in production, Docker for dev) |
+| ORM        | Drizzle ORM with generated migrations           |
+| Forms      | react-hook-form + Zod validation                |
+| Testing    | Vitest, supertest, Testing Library (~400 tests) |
+| Deployment | Vercel (frontend), Neon (database)              |
 
 ## Development
 
@@ -35,6 +35,7 @@ A personal finance & budgeting PWA. Track multiple wallets, categorize transacti
 
 - Node.js 22+
 - npm
+- Docker (for the dev PostgreSQL container)
 
 ### Setup
 
@@ -42,17 +43,18 @@ A personal finance & budgeting PWA. Track multiple wallets, categorize transacti
 git clone https://github.com/heniums/budgeto.git
 cd budgeto
 npm install
-cp .env.example .env
+cp .env.example .env.local
 ```
 
 ### Run
 
 ```bash
-# Full stack (server + client + optional embedded PostgreSQL)
+# Full stack: starts the Docker PostgreSQL (compose.yaml, port 5433),
+# applies migrations, then runs server + client
 npm run dev
 
-# With embedded local PostgreSQL (no external DB needed)
-npm run dev -- --lcdb
+# Stop the PostgreSQL container
+npm run dev:down
 ```
 
 The server runs on port 3000, the client on port 5173.
@@ -64,7 +66,7 @@ npm test            # Run all tests (server + client)
 npm run test:watch  # Watch mode
 npm run lint        # ESLint (zero warnings allowed)
 npm run build       # Type-check + bundle
-npm run db          # Start embedded PostgreSQL on port 5433
+npm run db          # Start the Docker PostgreSQL on port 5433
 npm run db:migrate  # Run Drizzle migrations
 ```
 
@@ -87,7 +89,7 @@ budgeto/
 │   ├── budgets/         # Budget management with period computation
 │   └── db/              # Drizzle schema + pool client
 ├── server/migrations/   # Generated SQL migrations
-├── scripts/             # Dev orchestration + embedded PostgreSQL
+├── scripts/             # Icon generation (generate-icons.mts)
 └── specs/               # Product specs and epics
 ```
 

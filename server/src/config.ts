@@ -1,4 +1,6 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+
+dotenv.config({ path: '.env.local' });
 
 export interface Config {
   databaseUrl: string;
@@ -16,8 +18,9 @@ let cached: Config | null = null;
 
 /**
  * Resolves runtime configuration from environment variables. `DATABASE_URL`
- * defaults to the local embedded PostgreSQL instance so the app runs without a
- * `.env` file in development; set it explicitly for test/Neon environments.
+ * defaults to the local Docker PostgreSQL instance (compose.yaml, port 5433)
+ * so the app runs without a `.env.local` file in development; set it
+ * explicitly for test/remote environments.
  */
 export function getConfig(): Config {
   const isTest = process.env.NODE_ENV === 'test';

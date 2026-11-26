@@ -7,6 +7,13 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Changed
+- Local development runs PostgreSQL in Docker (`compose.yaml`, port 5433, `postgres:17-alpine`) instead of embedded PostgreSQL: `npm run dev` starts the container detached, applies migrations, then runs server + client; the container keeps running after Ctrl+C and is stopped with `npm run dev:down`
+- Dev environment variables moved from `.env` to a gitignored `.env.local` (template: `cp .env.example .env.local`); server and Drizzle config load `.env.local` only
+- Removed `scripts/dev.mts` and `scripts/start-db.mts`; the `--lcdb` flag is gone and `npm run db` now starts the Docker container
+
 ## [2.0.0] — 2026-11-26
 
 ### ⚠ Breaking Changes

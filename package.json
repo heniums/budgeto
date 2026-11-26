@@ -5,8 +5,9 @@
   "type": "module",
   "description": "Budgeto - personal finance & budgeting PWA with TypeScript, React, Express and PostgreSQL.",
   "scripts": {
-    "dev": "tsx scripts/dev.mts",
-    "db": "node scripts/start-db.mts",
+    "dev": "docker compose up -d --wait && npm run db:migrate && concurrently -k -n server,client -c green,magenta \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:down": "docker compose down",
+    "db": "docker compose up -d --wait",
     "db:migrate": "npx drizzle-kit migrate",
     "dev:server": "tsx watch server/src/index.ts",
     "dev:client": "vite --config client/vite.config.ts",
